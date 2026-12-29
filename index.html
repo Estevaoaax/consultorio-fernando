@@ -455,7 +455,7 @@ textarea{min-height:80px;resize:vertical}
     <header class="top">
       <button class="hamb" onclick="abrirMenu()" aria-label="Abrir menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div><h1 id="titulo">Agenda</h1><div class="sub" id="subtitulo"></div></div>
-      <div class="dir"><div class="quem" id="quem"></div></div>
+      <div class="dir"><a class="btn" id="btnPortal" href="https://estevaoaax.github.io/" title="Voltar ao portal de sistemas" style="padding:5px 10px;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Sistemas</a><div class="quem" id="quem"></div></div>
     </header>
     <div class="banner" id="banner"></div>
     <div class="so-print"><img id="plogo" alt="Dr. Fernando Honorato"><span id="ptexto"></span></div>
@@ -601,11 +601,11 @@ async function idbChaves(){try{const db=await idbAbrir();const v=await new Promi
 const BKP_HORA=20,BKP_MANTER=3,BKP_PREFIXO='backup-dr-fernando-';
 let BKP={info:null,pasta:null,perm:null,rodando:false};
 function bkpPrevisto(){const d=new Date();const p=new Date(d.getFullYear(),d.getMonth(),d.getDate(),BKP_HORA,0,0);if(d<p)p.setDate(p.getDate()-1);return p}
-function bkpPendente(){return S&&!S.exemplo&&(!BKP.info||!BKP.info.ultimo||new Date(BKP.info.ultimo)<bkpPrevisto())}
+function bkpPendente(){return S&&!ficticio()&&(!BKP.info||!BKP.info.ultimo||new Date(BKP.info.ultimo)<bkpPrevisto())}
 async function bkpCarregar(){BKP.info=await idbGet('backupInfo')||{};BKP.pasta=await idbGet('pastaBackup')||null;
  BKP.perm=BKP.pasta&&BKP.pasta.queryPermission?await BKP.pasta.queryPermission({mode:'readwrite'}).catch(()=>'prompt'):null}
 const bkpNome=()=>{const d=new Date();return BKP_PREFIXO+ymd(d)+'-'+pad(d.getHours())+pad(d.getMinutes())+'.json'};
-async function fazerBackup(manual){if(BKP.rodando||!S)return;if(S.exemplo&&!manual)return;if(!pode('prontuario'))return;if(S.semClinico||ONLINE&&!(MEMBRO&&clinOk()))return;/* cópia sem prontuário nunca toma o lugar de uma completa */BKP.rodando=true;
+async function fazerBackup(manual){if(BKP.rodando||!S)return;if(ficticio()&&!manual)return;if(!pode('prontuario'))return;if(S.semClinico||ONLINE&&!(MEMBRO&&clinOk()))return;/* cópia sem prontuário nunca toma o lugar de uma completa */BKP.rodando=true;
  const nome=bkpNome();let onde='',erro='';
  try{await gravarAgora();if(S.semClinico||ONLINE&&!(MEMBRO&&clinOk())){BKP.rodando=false;return}
   const corpo={sistema:'agenda-fernando-honorato',geradoEm:new Date().toISOString(),por:UI.usuarioId?usuario().nome:'Sistema',S};const txt=JSON.stringify(corpo);
@@ -667,7 +667,7 @@ function migrar(){
 /* Tabela de preços do AIO (decisão do Estevão, 06/12/2026): o valor de cada convênio no AIO vale para todos os tipos de consulta;
    Retorno e Retorno Checagem Peso ficam com valor zero. Preenche só combinações que nunca foram preenchidas: o que o médico mudar ou apagar não volta. */
 const PRECOS_AIO={};
-function carregarPrecosAIO(){if(!S||S.exemplo)return 0;
+function carregarPrecosAIO(){if(!S||ficticio())return 0;
  const feitos=S.config.precosAIO=S.config.precosAIO||{};let n=0;
  const cobs=[{id:'part',nome:'particular'},...S.convenios];
  cobs.forEach(c=>{const v=PRECOS_AIO[norm(c.nome)];if(v==null)return;
@@ -742,7 +742,7 @@ function verChoque(d,h,v){const L=agsNoSlot(d,h,v);
   return '<div class="card" style="margin:8px 0;padding:10px"><b>'+esc(p.nome||'—')+'</b> <span class="chip '+st.c+'">'+st.n+'</span><div class="fraco" style="font-size:12.5px;margin:4px 0">'+esc(((a.hist||[])[0]||{}).texto||'')+' · '+esc(((a.hist||[]).slice(-1)[0]||{}).texto||'')+'</div><button class="btn sm" onclick="fecharTodos();abrirAg(\''+a.id+'\')">Abrir esta consulta</button></div>'}).join(''),[{txt:'Fechar'}])}
 /* antes de gravar, confere na base online se outra pessoa já ocupou a vaga (evita duas pessoas marcarem ao mesmo tempo) */
 async function vagaLivreNaNuvem(d,h,v,ignorar){if(typeof ONLINE==='undefined'||!ONLINE||!SB||!SESSAO||!NV.pronto)return true;
- try{const{data,error}=await SB.from('registros').select('id,dados').eq('col','ags').eq('apagado',false).eq('dados->>data',d).eq('dados->>hora',h);if(error)return true;
+ try{const{data,error}=await SB.from('fh_registros').select('id,dados').eq('col','ags').eq('apagado',false).eq('dados->>data',d).eq('dados->>hora',h);if(error)return true;
   return !data.some(r=>r.dados&&!ignorar.includes(r.id)&&(r.dados.vaga||'normal')===v&&ATIVOS.includes(r.dados.status)&&!ehFantasma('ags',r.dados)&&!S.ags.some(x=>x.id===r.id&&!ATIVOS.includes(x.status)))}catch(e){return true}}
 const horasAte=(d,h)=>(new Date(d+'T'+h+':00')-Date.now())/36e5;
 function livres(d,vaga){return HORAS.filter(h=>{const s=slot(d,h);return(vaga==='encaixe'?s.encaixe:s.aberto)&&!agDe(d,h,vaga)&&horasAte(d,h)>0})}
@@ -825,7 +825,7 @@ function enviarLink(id){
  const marcar=()=>{m.status='Aberta no WhatsApp pela secretária';m.enviadaEm=new Date().toISOString();m.enviadaPor=usuario().nome;
   const a=m.agId&&S.ags.find(x=>x.id===m.agId);if(a&&MSG_CONS.includes(m.modelo))a.avisK=kCons(a);if(a&&S.whats.apps[4])hist(a,'Enviada pelo WhatsApp do consultório (envio assistido): '+((S.modelos[m.modelo]||{}).nome||'mensagem')+'.');render()};
  /* base de exemplo: não abre o WhatsApp, para não escrever a números fictícios que podem ser de pessoas reais */
- if(S.exemplo){modal('Envio assistido (base de exemplo)',`<p>Com a base real, este clique abre o WhatsApp do consultório na conversa de <b>${esc(m.para)}</b> (${fmtFone(m.fone)}), já com o texto abaixo. A secretária só aperta Enviar.</p><div class="fone"><div class="bolha">${esc(m.texto)}</div></div><p class="fraco">Na base de exemplo o WhatsApp não é aberto, porque os telefones são fictícios.</p>`,[{txt:'Fechar'},{txt:'Marcar como enviada',cls:'pri',fn:()=>{marcar()}}]);return}
+ if(ficticio()){modal('Envio assistido (base de exemplo)',`<p>Com a base real, este clique abre o WhatsApp do consultório na conversa de <b>${esc(m.para)}</b> (${fmtFone(m.fone)}), já com o texto abaixo. A secretária só aperta Enviar.</p><div class="fone"><div class="bolha">${esc(m.texto)}</div></div><p class="fraco">Na base de exemplo o WhatsApp não é aberto, porque os telefones são fictícios.</p>`,[{txt:'Fechar'},{txt:'Marcar como enviada',cls:'pri',fn:()=>{marcar()}}]);return}
  window.open(linkWhats(m),'_blank','noopener');marcar();
 }
 /* "Ignorar" (antes "Descartar", pedido do Estevão em 14/12/2026): tira a mensagem da lista sem enviar; o registro fica no histórico.
@@ -1034,7 +1034,7 @@ function verificar(){
  const an=listaAniv().filter(x=>!x.env);
  if(an.length)add('fazer','Aniversariantes','off',`<b>${an.length} aniversariante(s)</b> sem mensagem de parabéns: ${an.slice(0,4).map(x=>esc(primeiro(x.p.nome))).join(', ')}${an.length>4?'…':''}`,[['Abrir lista',`UI.tab.central='aniv';ir('painel')`]]);
  /* backup: só o Estevão (Acesso Total) vê e resolve */
- if(ehAdmin()&&!S.exemplo){const bi=BKP.info||{};
+ if(ehAdmin()&&!ficticio()){const bi=BKP.info||{};
   if(!BKP.pasta)add('fazer','Backup','warn','Pasta de backup ainda não escolhida: o backup diário das 20h está ficando só dentro do navegador.',[['Escolher pasta','escolherPastaBackup()']]);
   else if(BKP.perm!=='granted')add('fazer','Backup','warn',`O navegador pede para liberar de novo a pasta de backup <b>${esc(BKP.pasta.name)}</b>${bi.onde==='navegador'?' (último backup ficou só no navegador)':''}.`,[['Reconectar pasta','reconectarPasta()']]);
   if(bi.erroEm&&(!bi.ultimo||bi.erroEm>bi.ultimo))add('fazer','Backup','bad','O último backup falhou: '+esc(bi.erro||'')+'.',[['Tentar agora','fazerBackup(true)']])}
@@ -1071,9 +1071,9 @@ function render(){
  $('#app').classList.toggle('recolhido',UI.recolhido);
  const m=MODULOS.find(x=>x.id===UI.view);$('#titulo').textContent=m.nome;$('#subtitulo').textContent=m.sub;
  const u=usuario();$('#quem').innerHTML=`<button class="btn tut-btn${typeof TUT!=='undefined'&&TUT.on?' on':''}" onclick="tutAlternar()" title="Liga o guia: passe o mouse em qualquer item para aprender. Nada é alterado.">Modo tutorial</button>${u.perfil==='admin'?`<select class="visao-sel" onchange="mudarVisao(this.value)" title="Escolha a visão: veja exatamente a tela do médico ou da secretária">${opt('','Visão: Acesso Total',UI.verComo||'')}${opt('medica','Visão: Médico',UI.verComo||'')}${opt('secretaria','Visão: Secretária',UI.verComo||'')}</select>`:''}<div><b>${esc(u.nome)}</b><span>${PERFIS_NOME[perfilVisao()]}${UI.verComo?' (visão)':''}</span></div><span class="avatar" title="${esc(u.nome)} · ${PERFIS_NOME[u.perfil]}">${esc(u.nome.replace(/^Dra?\.\s*/,'').replace(/[^\p{L} ]/gu,'').split(' ').filter(Boolean).map(x=>x[0]).slice(0,2).join('').toUpperCase())}</span>${typeof ONLINE!=='undefined'&&ONLINE&&SESSAO?'<button class="btn" style="padding:5px 10px;font-size:12px" onclick="sair()">Sair</button>':''}`;
- $('#banner').innerHTML=(typeof ONLINE!=='undefined'&&ONLINE&&NV.vazia)?(MEMBRO&&MEMBRO.perfil==='admin'?'<b>A base online ainda está vazia.</b> '+(S.exemplo?'Este navegador está com a base de exemplo: carregue a base real (Registro e backup › Restaurar de um arquivo, ou a carga inicial) e depois clique em <b>Enviar base para a nuvem</b>.':'<button class="btn pri" onclick="enviarBaseNuvem()">Enviar base deste navegador para a nuvem</button>'):'<b>A base online ainda está vazia.</b> O Estevão vai carregar os dados em breve. Por enquanto você vê a base de exemplo.'):S.exemplo?'<b>Protótipo v4 com dados fictícios.</b> Nenhuma mensagem é enviada a números reais. Os dados ficam só neste navegador até a ligação com o portal. <b>Não cadastre pacientes reais nesta versão.</b>':(typeof ONLINE!=='undefined'&&ONLINE)?'':'<b>Base carregada.</b> Arquivo aberto direto do computador: os dados ficam só neste navegador.';
+ $('#banner').innerHTML=ONLINE&&NV.vazia?(MEMBRO&&MEMBRO.perfil==='admin'?'<b>A base online ainda está vazia.</b> <button class="btn pri" onclick="enviarBaseNuvem()">'+(S.exemplo?'Gravar os pacientes fictícios na base online':'Enviar base deste navegador para a base online')+'</button>':'<b>A base online ainda está vazia.</b> O Estevão vai carregar os dados em breve. O que você fizer agora não fica gravado.'):TESTE&&ONLINE?'<b>Versão de teste, só com pacientes fictícios.</b> O que você fizer fica gravado e aparece para todos que têm acesso. Nenhuma mensagem é enviada. <b>Não cadastre pacientes reais.</b>':S.exemplo?'<b>Protótipo com dados fictícios.</b> Nenhuma mensagem é enviada a números reais. Os dados ficam só neste navegador. <b>Não cadastre pacientes reais nesta versão.</b>':ONLINE?'':'<b>Base carregada.</b> Arquivo aberto direto do computador: os dados ficam só neste navegador.';
  $('#banner').style.display=$('#banner').innerHTML?'':'none';
- $('#ptexto').innerHTML=(S.exemplo?'Protótipo v4 · <b>dados fictícios de exemplo</b> · ':'')+'Desenvolvido por <b>AAX Sistemas</b> · Direitos reservados '+`<img src="${AAX_SIST}" alt="AAX Sistemas" style="height:24px;width:auto;margin:0;display:inline-block;vertical-align:middle;border-radius:5px">`;
+ $('#ptexto').innerHTML=(ficticio()?'Protótipo v4 · <b>dados fictícios de exemplo</b> · ':'')+'Desenvolvido por <b>AAX Sistemas</b> · Direitos reservados '+`<img src="${AAX_SIST}" alt="AAX Sistemas" style="height:24px;width:auto;margin:0;display:inline-block;vertical-align:middle;border-radius:5px">`;
  renderNav();renderFiltros();renderView();renderRodape();salvar();avisarChegadas();
 }
 function renderNav(){
@@ -1089,7 +1089,7 @@ function badge(id){
 function renderRodape(){
  const c=S.whats.conectado;
  $('#rodape').innerHTML=`<span style="display:inline-flex;align-items:center;gap:8px"><img src="${AAX_SIST}" alt="AAX Sistemas" style="height:26px;width:auto;margin:0;display:inline-block;vertical-align:middle;border-radius:5px"><b>Desenvolvido por AAX Sistemas · Direitos reservados</b></span>
- <span><span class="dot" style="background:${S.exemplo?'var(--warn)':'var(--ok)'}"></span>${S.exemplo?'Base de exemplo v4 (fictícia) · criada em '+fmtDH(S.criadoEm):(S.carga&&S.carga.em?'Carga inicial em '+fmtDH(S.carga.em):'Base real')}</span>
+ <span><span class="dot" style="background:${ficticio()?'var(--warn)':'var(--ok)'}"></span>${ficticio()?'Base de teste (pacientes fictícios)':(S.carga&&S.carga.em?'Carga inicial em '+fmtDH(S.carga.em):'Base real')}</span>
  <span><span class="dot" style="background:var(--ok)"></span>Salva neste navegador às ${S.salvoEm?fmtDH(S.salvoEm):'—'}</span>
  ${typeof ONLINE!=='undefined'&&ONLINE&&SESSAO?`<span><span class="dot" style="background:${NV.erro?'var(--bad)':NV.vazia?'var(--warn)':'var(--ok)'}"></span>${NV.prog?esc(NV.prog):NV.erro?'Base online: sem conexão, as alterações sobem quando voltar ('+esc(NV.erro.slice(0,60))+')':NV.vazia?'Base online vazia':'Base online sincronizada às '+(NV.okEm?fmtDH(NV.okEm).slice(6):'—')}</span>`:''}
  <span><span class="dot" style="background:var(--accent)"></span>Pendências verificadas às ${ASS.em?fmtDH(ASS.em).slice(6):'—'}</span>
@@ -2316,8 +2316,8 @@ function mensagemPos(id){const a=S.ags.find(x=>x.id===id),p=pacDe(a.pacienteId);
    A ficha do arquivo fica na coleção "anexos"; o PDF fica à parte (neste navegador ou, na versão online, no armazenamento privado do Supabase). */
 const TIPOS_ANEXO=['Teste do pezinho','Bioimpedância (BIA)','Exame de laboratório','Exame de imagem','Laudo ou relatório','Outro'],ANX_MAX=20*1048576;
 const anexosDe=pid=>(S.anexos||[]).filter(x=>x.pacienteId===pid&&!x.retiradoEm).sort((a,b)=>(b.data+b.criadoEm).localeCompare(a.data+a.criadoEm));
-async function anxGuardar(x,blob){if(ONLINE){const{error}=await SB.storage.from('anexos').upload(x.pacienteId+'/'+x.id+'.pdf',blob,{contentType:'application/pdf'});if(error)throw error}else await idbPut('anx|'+x.id,blob)}
-async function anxLer(x){if(ONLINE){const{data,error}=await SB.storage.from('anexos').download(x.pacienteId+'/'+x.id+'.pdf');if(error)throw error;return data}const b=await idbGet('anx|'+x.id);if(!b)throw new Error('o arquivo não está neste navegador');return b}
+async function anxGuardar(x,blob){if(ONLINE){const{error}=await SB.storage.from('fh-anexos').upload(x.pacienteId+'/'+x.id+'.pdf',blob,{contentType:'application/pdf'});if(error)throw error}else await idbPut('anx|'+x.id,blob)}
+async function anxLer(x){if(ONLINE){const{data,error}=await SB.storage.from('fh-anexos').download(x.pacienteId+'/'+x.id+'.pdf');if(error)throw error;return data}const b=await idbGet('anx|'+x.id);if(!b)throw new Error('o arquivo não está neste navegador');return b}
 /* backup: cada PDF vira um arquivo na subpasta de PDFs da pasta de backup; o que já está lá não é copiado de novo. Devolve quantos faltaram. */
 const PASTA_PDF='pdfs-dr-fernando';
 async function anxBackup(pasta){let falta=0;const dir=await pasta.getDirectoryHandle(PASTA_PDF,{create:true});
@@ -2414,7 +2414,7 @@ function gerarImpressao(){const d=montarDoc(gerarImpressao);if(!d)return;
 function regDaConsultaAtualAg(){const a=PRF.agId?S.ags.find(x=>x.id===PRF.agId):null;return a&&a.data<=hoje()&&['agendado','confirmado','atendido'].includes(a.status)?a.id:null}
 /* sugestão inicial do cabeçalho na base de cada médico (preencher na customização); na base de exemplo, nada é sugerido */
 const RECEITA_SUGERIDA={};
-function abrirDadosReceita(seguir){const c=S.config.receita||(S.exemplo?{}:RECEITA_SUGERIDA);const u=usuario();
+function abrirDadosReceita(seguir){const c=S.config.receita||(ficticio()?{}:RECEITA_SUGERIDA);const u=usuario();
  const nomeIni=c.medico||(u.perfil==='medica'?u.nome:'');
  modal('Dados do médico nos documentos',`<p class="fraco">Aparecem em receitas, atestados e pedidos de exames. São preenchidos uma vez e podem ser ajustados aqui.</p><div class="fg">
   <div class="campo full"><label>Nome do médico, como na receita</label><input id="rc-med" value="${esc(nomeIni)}" placeholder="Ex.: Dr. Fernando B. Honorato"></div>
@@ -2457,7 +2457,7 @@ async function assinarReceita(){
    receitaPronta(rec.id)}
   catch(e){volta();toast(e instanceof TypeError?'O assinador parou de responder. Tente de novo.':e.message,'warn')}};
  /* base real: receita só com certificado ICP-Brasil (a assinada não pode ser apagada). Na base de exemplo, dá para testar. */
- if(!cert.icp&&!S.exemplo){volta();modal('Certificado fora da ICP-Brasil',`<p>Não foi possível confirmar que o certificado escolhido (<b>${esc(cert.nome)}</b>) é da ICP-Brasil, e receita assinada fora da ICP-Brasil não vale como receita digital. A receita não foi assinada.</p><p class="fraco">Se o certificado é ICP-Brasil, confira se o token está conectado e se a cadeia de certificados da autoridade certificadora está instalada no Windows.</p>`,[{txt:'Entendi',cls:'pri'}]);return}
+ if(!cert.icp&&!ficticio()){volta();modal('Certificado fora da ICP-Brasil',`<p>Não foi possível confirmar que o certificado escolhido (<b>${esc(cert.nome)}</b>) é da ICP-Brasil, e receita assinada fora da ICP-Brasil não vale como receita digital. A receita não foi assinada.</p><p class="fraco">Se o certificado é ICP-Brasil, confira se o token está conectado e se a cadeia de certificados da autoridade certificadora está instalada no Windows.</p>`,[{txt:'Entendi',cls:'pri'}]);return}
  if(!cert.icp){modal('Certificado fora da ICP-Brasil',`<p>Não foi possível confirmar que o certificado escolhido (<b>${esc(cert.nome)}</b>) é da ICP-Brasil. Receita assinada com certificado fora da ICP-Brasil <b>não vale como receita digital</b>: farmácias e o validador do ITI não a aceitam.</p><p class="fraco">Se o certificado é ICP-Brasil, confira se a cadeia de certificados da autoridade certificadora está instalada no Windows.</p>`,[{txt:'Cancelar',fn:()=>{volta()}},{txt:'Assinar mesmo assim',cls:'perigo',fn:()=>{seguir()}}]);return}
  seguir()}
 function receitaPronta(id){const r=(S.receitas||[]).find(x=>x.id===id);if(!r)return;const p=pacDe(r.pacienteId);
@@ -2476,7 +2476,7 @@ async function enviarReceita(id){const r=(S.receitas||[]).find(x=>x.id===id);if(
  const f=arqReceita(r);const reg=como=>{(r.envios=r.envios||[]).push({quando:new Date().toISOString(),por:usuario().nome,como});logar('Prontuário',nomeDoc(r)+': enviado(a) ('+como+'): '+p.nome);salvar()};
  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:f.name,text:txt});reg('compartilhar do sistema');toast('Receita compartilhada.','ok');return}catch(e){if(e&&e.name==='AbortError')return}}
  baixarReceita(id);
- if(S.exemplo||!digitos(resp.whats)){toast(S.exemplo?'Base de exemplo: o PDF foi salvo e o WhatsApp não é aberto.':'Responsável sem WhatsApp no cadastro. O PDF foi salvo no computador.','warn');return}
+ if(ficticio()||!digitos(resp.whats)){toast(ficticio()?'Base de exemplo: o PDF foi salvo e o WhatsApp não é aberto.':'Responsável sem WhatsApp no cadastro. O PDF foi salvo no computador.','warn');return}
  const d=digitos(resp.whats);window.open('https://wa.me/'+(d.length===10||d.length===11?'55'+d:d)+'?text='+encodeURIComponent(txt),'_blank','noopener');reg('WhatsApp');
  modal('Anexe o PDF na conversa',`<p>O PDF <b>${esc(f.name)}</b> foi salvo na pasta de downloads e a conversa com <b>${esc(resp.nome)}</b> abriu no WhatsApp, com a mensagem pronta.</p><p>Na conversa, clique no <b>clipe (+)</b>, escolha <b>Documento</b>, selecione o arquivo e envie.</p>`,[{txt:'Entendi',cls:'pri'}])}
 /* card com todas as receitas do paciente, no prontuário */
@@ -3183,7 +3183,7 @@ function cardBackup(){const bi=BKP.info||{};const ok=BKP.pasta&&BKP.perm==='gran
 /* tela de usuários: CPF, e-mail e perfil só gravam no botão Salvar da linha */
 function usrMudou(id){const b=document.getElementById('us-'+id);if(b){b.classList.add('pri');b.textContent='Salvar alterações'}}
 /* senha inicial: vai direto para o login online (nunca fica gravada na base nem no registro) */
-async function senhaInicial(email,senha){const{data,error}=await SB.rpc('definir_senha_inicial',{p_email:norm(email),p_senha:senha});if(error)throw error;return data}
+async function senhaInicial(){throw new Error('os acessos são geridos no portal')}
 async function salvarUsr(id){const u=S.usuarios.find(x=>x.id===id);if(!u)return;
  const c=digitos(($('#uc-'+id)||{}).value||''),e=(($('#ue-'+id)||{}).value||'').trim(),pe=$('#up-'+id),sw=(($('#uw-'+id)||{}).value||'');
  if(sw){if(sw.length<8)return toast('A senha inicial precisa ter ao menos 8 caracteres.','warn');if(!e)return toast('Informe o e-mail antes da senha inicial.','warn');if(u.ativo===false)return toast('Ative o usuário antes de definir a senha.','warn')}
@@ -3223,7 +3223,7 @@ function exportarLog(){if(!window.XLSX)return toast('Biblioteca de Excel não ca
 
 
 /* =================== Exportação =================== */
-const BASE_COL=()=>S.exemplo?{'Base':'Dados fictícios de exemplo (protótipo v4)'}:{};
+const BASE_COL=()=>ficticio()?{'Base':'Dados fictícios de exemplo (protótipo v4)'}:{};
 function exportarAgenda(){if(!window.XLSX)return toast('Biblioteca de Excel não carregou (sem internet?).','warn');
  const{L,ini,fim}=agsFiltradas();
  const rows=L.sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora)).map(a=>{const p=pacDe(a.pacienteId);return{'Data':fmtD(a.data),'Dia':DIAS[parse(a.data).getDay()],'Hora':a.hora,'Vaga':a.vaga==='encaixe'?'Encaixe':'Normal','Paciente':p.nome,'Tipo':tipoNome(a.tipoId),'Cobertura':cobNome(a.cob),'Forma de pagamento':formaNome(a.forma),'Valor':Number(a.valor),'Situação':STATUS[a.status].n,'Pago':a.pago?'Sim':'Não','Carteirinha conferida':a.cob==='part'?'':a.cartConf?'Sim':'Não',...BASE_COL()}});
@@ -3252,14 +3252,16 @@ setInterval(()=>{if(!S)return;if(!ONLINE)rotinaDoDia();/* sistema aberto de um d
  const depois=ASS.itens.filter(x=>x.g==='fazer').length;if(depois>antes)toast((depois-antes)+' nova(s) pendência(s) no Painel de gestão.','warn')},5*60e3);
 
 
-/* =================== Base online (Supabase pessoal do Estevão, desde 07/12/2026) ===================
-   Na versão publicada (https), cada pessoa entra com e-mail e senha. Quem pode entrar e com qual perfil fica na tabela "membros"
-   (só o Acesso Total altera). Os dados ficam na tabela "registros": cada paciente, consulta, mensagem etc. é uma linha.
-   O navegador guarda uma cópia (abre rápido e funciona sem internet por um tempo); a cada alteração o sistema envia só o que mudou
-   e, a cada 20 segundos, busca o que os outros mudaram. Aberto direto do computador (file://), o sistema segue só local, como antes.
-   A chave abaixo é a pública do projeto (feita para ficar no navegador): sem login e sem estar em "membros", nada é lido nem gravado. */
-const NUVEM={url:'',chave:''}; /* modelo: sem base online; cada cliente recebe o seu próprio projeto */
-const ONLINE=false;
+/* =================== Base online própria deste sistema (29/12/2026) ===================
+   Regra do Estevão: cada sistema tem a sua gravação independente. Este só lê e grava em fh_registros e na pasta de arquivos fh-anexos,
+   e só chama as funções fh_*. Nunca usar aqui tabelas de outro sistema. O login é o do portal; quem entra e com qual perfil é
+   definido no portal (Gestão de usuários) e conferido no servidor por fh_meu_acesso.
+   O navegador guarda uma cópia e envia só o que mudou. A chave abaixo é a pública do projeto: sem login e sem acesso liberado, nada é lido nem gravado. */
+const NUVEM={url:'https://rrlaosnhxdptvyysykbi.supabase.co',chave:'sb_publishable_ivFYclbNTOS6_77AGVC0bA_9JzI_DCM'};
+const ONLINE=/^https?:$/.test(location.protocol); /* aberto do computador (file://): só local, com dados de exemplo */
+/* FASE DE TESTE: a base online tem só pacientes fictícios. Antes da carga real: TESTE=false e base fh_registros vazia (com o OK do Estevão). */
+const TESTE=true;
+const ficticio=()=>TESTE||!!(S&&S.exemplo);
 const NAO_SYNC=new Set(['semClinico','versao','exemplo','salvoEm','perfis']);
 let SB=null,SESSAO=null,MEMBRO=null,SNAP=new Map();
 let NV={pronto:false,sujo:true,ultUpd:null,email:'',rodando:false,de_novo:false,erro:'',okEm:null,vazia:false,prog:''};
@@ -3273,7 +3275,7 @@ const ID_EXEMPLO=/^[pq]\d{1,4}$/;
 let FANT=new Set();
 const FANTK=new Set((()=>{try{return JSON.parse(localStorage.getItem('fh-consultorio-fantasmas')||'[]')}catch(e){return[]}})());
 function fantK(k){if(!FANTK.has(k)){FANTK.add(k);try{localStorage.setItem('fh-consultorio-fantasmas',JSON.stringify([...FANTK]))}catch(e){}}}
-function ehFantasma(col,x){if(!x||typeof x!=='object'||Array.isArray(x))return false;
+function ehFantasma(col,x){if(TESTE||!x||typeof x!=='object'||Array.isArray(x))return false;
  if(['pacientes','clinico','lembretes'].includes(col))return ID_EXEMPLO.test(String(x.id||''));
  if(x.pacienteId!=null&&ID_EXEMPLO.test(String(x.pacienteId)))return true;
  if(col==='ags'&&(x.hist||[]).some(h=>/dado fict[ií]cio de exemplo|\(exemplo\)/i.test((h&&h.texto||'')+' '+(h&&h.por||''))))return true;
@@ -3306,7 +3308,7 @@ function desmarcar(k){SNAP.delete(k);BASEJ.delete(k);UPDS.delete(k)}
 const nvInfo=()=>({v:2,email:NV.email,clin:NV.clin,adm:NV.adm,ultUpd:NV.ultUpd,snap:Object.fromEntries(SNAP),base:Object.fromEntries(BASEJ),upds:Object.fromEntries(UPDS)});
 async function nvGuardar(){if(NV.snapOk)await gravarAgora()}
 /* marca d'água da leitura: hora do servidor menos 60 s (linhas já lidas são reconhecidas pela data de gravação e puladas) */
-async function horaServidor(){const{data,error}=await SB.rpc('agora');if(error)throw error;return new Date(new Date(data).getTime()-60e3).toISOString()}
+async function horaServidor(){const{data,error}=await SB.rpc('fh_agora');if(error)throw error;return new Date(new Date(data).getTime()-60e3).toISOString()}
 const marcaMax=(a,b)=>!a?b:!b?a:(a>b?a:b);
 /* ---- junção de duas versões da mesma linha (b = como era, l = deste navegador, c = da base online) ---- */
 const canon=x=>Array.isArray(x)?'['+x.map(canon).join(',')+']':x&&typeof x==='object'?'{'+Object.keys(x).filter(k=>x[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+canon(x[k])).join(',')+'}':x===undefined?'null':JSON.stringify(x);
@@ -3336,20 +3338,20 @@ async function nuvemEnviar(rotulo){if(S.exemplo)throw new Error('a base de exemp
  for(let i=0;i<up.length;i+=250){const lote=up.slice(i,i+250);
   if(rotulo){NV.prog=rotulo+' '+Math.min(i+250,up.length)+' de '+up.length;try{renderRodape()}catch(e){}}
   lote.forEach(r=>{if(r._j!=null)r._j=JSON.stringify(r.dados)});
-  const{data,error}=await SB.from('registros').upsert(lote.map(r=>({col:r.col,id:r.id,dados:r._j==null?null:JSON.parse(r._j),apagado:r.apagado})),{onConflict:'col,id'}).select('col,id,upd');vivo(ep);if(error)throw error;
+  const{data,error}=await SB.from('fh_registros').upsert(lote.map(r=>({col:r.col,id:r.id,dados:r._j==null?null:JSON.parse(r._j),apagado:r.apagado})),{onConflict:'col,id'}).select('col,id,upd');vivo(ep);if(error)throw error;
   const U=new Map((data||[]).map(x=>[x.col+'|'+x.id,x.upd]));
   lote.forEach(r=>r._j==null?desmarcar(r._k):marcar(r._k,null,U.get(r._k),r._j))}
  NV.prog='';return up.length}
 /* alguém mudou estas linhas na base desde a última leitura? então junta antes de enviar */
 async function nuvemConferir(up,L,ep){const porCol={};up.forEach(r=>{if(!r.apagado&&!SEM_BASE.has(r.col))(porCol[r.col]=porCol[r.col]||[]).push(r)});
  for(const col in porCol)for(let i=0;i<porCol[col].length;i+=100){const lote=porCol[col].slice(i,i+100);
-  const{data,error}=await SB.from('registros').select('id,upd,apagado').eq('col',col).in('id',lote.map(r=>r.id));if(error)throw error;
+  const{data,error}=await SB.from('fh_registros').select('id,upd,apagado').eq('col',col).in('id',lote.map(r=>r.id));if(error)throw error;
   const conf=(data||[]).filter(x=>!x.apagado&&UPDS.get(col+'|'+x.id)!==x.upd).map(x=>x.id);if(!conf.length)continue;
-  const q=await SB.from('registros').select('id,dados,upd').eq('col',col).in('id',conf);vivo(ep);if(q.error)throw q.error;
+  const q=await SB.from('fh_registros').select('id,dados,upd').eq('col',col).in('id',conf);vivo(ep);if(q.error)throw q.error;
   for(const x of q.data||[]){const k=col+'|'+x.id,r=lote.find(y=>y.id===x.id),loc=L.get(k);if(!r||!loc||x.dados==null)continue;juntarLinha(k,col,loc,x.dados,x.upd);r.dados=loc.obj;NV.juntou=true}}}
 /* leitura em páginas pela data de gravação: linha alterada durante a leitura volta na página seguinte e nenhuma fica para trás */
 async function nuvemLer(desde,rotulo){const m=new Map(),P=500;let ult=desde||null;
- for(;;){let q=SB.from('registros').select('col,id,dados,apagado,upd');if(ult)q=q.gte('upd',ult);
+ for(;;){let q=SB.from('fh_registros').select('col,id,dados,apagado,upd');if(ult)q=q.gte('upd',ult);
   const{data,error}=await q.order('upd',{ascending:true}).limit(P);if(error)throw error;
   data.forEach(r=>{const k=r.col+'|'+r.id;m.delete(k);m.set(k,r)});
   if(rotulo){NV.prog=rotulo+' '+m.size;try{renderRodape()}catch(e){}}
@@ -3391,7 +3393,7 @@ function nvAviso(){let d=document.getElementById('nv-aviso');if(!NV.erro){if(d)d
  if(!d){d=document.createElement('div');d.id='nv-aviso';document.body.appendChild(d)}
  d.textContent='⚠ Sem contato com a base online. A agenda desta tela pode estar desatualizada; o que você fizer sobe quando a conexão voltar.'}
 /* versão nova publicada: o sistema se atualiza sozinho quando ninguém está digitando nem com janela aberta */
-const BUILD='2026-12-29j-fh';let _ultToque=Date.now();['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{_ultToque=Date.now()},true));
+const BUILD='2026-12-29l-fh';let _ultToque=Date.now();['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{_ultToque=Date.now()},true));
 async function conferirVersao(){try{const r=await fetch('versao.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
  if(!/^[\w.-]{3,30}$/.test(v)||v===BUILD||sessionStorage.getItem('cons-versao')===v)return;
  if(document.querySelector('.mback')||digitando()||(SESSAO&&MEMBRO&&(NV.rodando||NV.sujo))||Date.now()-_ultToque<20000)return;
@@ -3416,21 +3418,16 @@ async function nuvemBaixarTudo(){const ep=EPOCA,t0=await horaServidor();const ro
  await gravarAgora();await nvGuardar();return true}
 /* o Acesso Total envia, uma única vez, a base deste navegador para a nuvem vazia */
 async function enviarBaseNuvem(){if(!MEMBRO||MEMBRO.perfil!=='admin')return;
- if(S.exemplo)return toast('Este navegador está com a base de exemplo. Carregue a base real (Restaurar um backup ou carga inicial) antes de enviar.','warn');
- const{count,error}=await SB.from('registros').select('id',{count:'exact',head:true});if(error)return toast('Não foi possível consultar a nuvem: '+error.message,'bad');
+ if(S.exemplo&&!TESTE)return toast('Este navegador está com a base de exemplo. Carregue a base real (Restaurar um backup ou carga inicial) antes de enviar.','warn');
+ const{count,error}=await SB.from('fh_registros').select('id',{count:'exact',head:true});if(error)return toast('Não foi possível consultar a nuvem: '+error.message,'bad');
  if(count)return toast('A base online já tem dados. O envio inicial só vale para a base vazia.','warn');
  if(S.semClinico)return toast('A base deste navegador está sem o prontuário. Restaure antes o backup completo.','warn');
  confirmar('Enviar base para a nuvem',`Enviar a base deste navegador (<b>${S.pacientes.length} pacientes</b>, ${S.ags.length} consultas) para a base online? Depois disso, todos que entrarem passam a ver e alterar esta mesma base.`,'Enviar',async()=>{
-  NV.rodando=true;try{SNAP=new Map();logar('Base online','Base enviada para a nuvem ('+S.pacientes.length+' pacientes)');const n=await nuvemEnviar('Enviando');NV.ultUpd=await horaServidor();
+  NV.rodando=true;try{SNAP=new Map();S.exemplo=false;NV.email=norm(SESSAO.user.email);logar('Base online','Base enviada para a nuvem ('+S.pacientes.length+' pacientes)');const n=await nuvemEnviar('Enviando');NV.ultUpd=await horaServidor();
    NV.vazia=false;NV.rodando=false;NV.snapOk=true;await nvGuardar();await nuvemSync();toast('Base enviada para a nuvem: '+n+' registros.','ok')}
   catch(e){NV.rodando=false;NV.prog='';toast('Envio interrompido: '+e.message+'. Clique de novo para continuar de onde parou.','bad');renderRodape()}
   render()})}
-/* tabela "membros": o que o Acesso Total muda na tela de acessos vale para o login */
-async function membroSync(u,emailAntigo){if(!ONLINE||!MEMBRO||MEMBRO.perfil!=='admin'||!u)return;
- try{const e=norm(u.email||'');
-  if(emailAntigo&&norm(emailAntigo)!==e&&norm(emailAntigo)!==NV.email)await SB.from('membros').update({ativo:false}).eq('email',norm(emailAntigo));
-  if(e){const{error}=await SB.from('membros').upsert({email:e,nome:u.nome,perfil:u.perfil,ativo:u.ativo!==false||e===NV.email},{onConflict:'email'});if(error)throw error}
- }catch(err){toast('Login não atualizado na nuvem: '+err.message,'bad')}}
+async function membroSync(){} /* os acessos são geridos só no portal */
 /* ---------- tela de entrada ---------- */
 function telaLogin(modo,msg){let w=$('#login');if(!w){w=document.createElement('div');w.id='login';document.body.appendChild(w)}
  const logo=$('#logoimg')?$('#logoimg').src:'';
@@ -3441,30 +3438,36 @@ function telaLogin(modo,msg){let w=$('#login');if(!w){w=document.createElement('
    ${modo!=='esqueci'?`<div class="campo mt"><label>${modo==='entrar'?'Senha':'Nova senha (mínimo 8 caracteres)'}</label><input name="s" type="password" autocomplete="${modo==='entrar'?'current-password':'new-password'}" minlength="${modo==='entrar'?1:8}" required></div>`:''}
    ${modo==='nova'?'<div class="campo mt"><label>Repita a nova senha</label><input name="s2" type="password" autocomplete="new-password" minlength="8" required></div>':''}
    <button class="btn pri" type="submit" style="width:100%;margin-top:16px">${{entrar:'Entrar',criar:'Criar senha',esqueci:'Enviar link por e-mail',nova:'Salvar nova senha'}[modo]}</button></form>
-   <div class="llinks">${modo==='entrar'?`<a href="#" onclick="telaLogin('criar');return false">Primeiro acesso: criar minha senha</a><a href="#" onclick="telaLogin('esqueci');return false">Esqueci a senha</a>`:modo!=='nova'?`<a href="#" onclick="telaLogin('entrar');return false">Voltar para entrar</a>`:`<a href="#" onclick="sair();return false">Sair</a>`}</div>
+   <div class="llinks">${modo==='entrar'?`<a href="https://estevaoaax.github.io/">Primeiro acesso ou esqueci a senha: abrir o portal</a>`:modo!=='nova'?`<a href="#" onclick="telaLogin('entrar');return false">Voltar para entrar</a>`:`<a href="#" onclick="sair();return false">Sair</a>`}</div>
    <p class="fraco" style="margin-top:14px">Nunca compartilhe sua senha. Toda alteração fica registrada com o usuário que entrou.</p>`}<p class="fraco" style="margin-top:10px;text-align:center;font-size:11px">Desenvolvido por <b>AAX Sistemas</b> · Direitos reservados<br><span style="display:inline-block;margin-top:8px"><img src="${AAX_SIST}" alt="AAX Sistemas" style="height:34px;width:auto;margin:0;display:inline-block;vertical-align:middle;border-radius:5px"></span></p></div>`;
  w.style.display='flex'}
 async function loginEnviar(modo,f){const e=f.e?f.e.value.trim().toLowerCase():'',s=f.s?f.s.value:'';const bt=f.querySelector('button');bt.disabled=true;
  const destino=location.origin+location.pathname;let r;
- const eraSaiu=saiu();if(modo!=='esqueci')marcaSaiu(false);
+ const eraSaiu=lerSaiu();if(modo!=='esqueci')marcaSaiu(false);if(modo==='entrar')_aqui=true;
  try{if(modo==='entrar'){r=await SB.auth.signInWithPassword({email:e,password:s});if(r.error)throw r.error;if(!MEMBRO&&r.data&&r.data.session)entrarNoSistema(r.data.session)}
   else if(modo==='criar'){r=await SB.auth.signUp({email:e,password:s,options:{emailRedirectTo:destino}});if(r.error)throw r.error;
    if(!r.data.session)telaLogin('entrar','Enviamos um e-mail de confirmação para <b>'+esc(e)+'</b>. Abra o e-mail, clique no link e depois entre aqui com o e-mail e a senha que você criou.')}
   else if(modo==='esqueci'){r=await SB.auth.resetPasswordForEmail(e,{redirectTo:destino});if(r.error)throw r.error;telaLogin('entrar','Se o e-mail estiver cadastrado, chega um link para criar uma nova senha.')}
   else if(modo==='nova'){if(f.s2&&f.s2.value!==s)throw new Error('As duas senhas não são iguais.');
-   r=await SB.auth.updateUser({password:s});if(r.error)throw r.error;try{await SB.rpc('senha_trocada')}catch(e){}toast('Senha alterada.','ok');history.replaceState(null,'',destino);entrarNoSistema(SESSAO)}
- }catch(err){if(eraSaiu)marcaSaiu(true);const m=String(err.message||err);
+   r=await SB.auth.updateUser({password:s});if(r.error)throw r.error;toast('Senha alterada.','ok');history.replaceState(null,'',destino);entrarNoSistema(SESSAO)}
+ }catch(err){if(eraSaiu)marcaSaiu(eraSaiu);if(!MEMBRO)_aqui=false;const m=String(err.message||err);
   const pt=/Invalid login/i.test(m)?'E-mail ou senha incorretos.':/not confirmed/i.test(m)?'E-mail ainda não confirmado: abra o link enviado para o seu e-mail.':/already registered/i.test(m)?'Este e-mail já tem senha. Use "Entrar" ou "Esqueci a senha".':/rate limit|security purposes/i.test(m)?'Muitas tentativas seguidas. Aguarde alguns minutos.':/should be different/i.test(m)?'A nova senha precisa ser diferente da senha inicial.':/at least|weak/i.test(m)?'Senha fraca: use ao menos 8 caracteres, misturando letras e números.':m;
   const box=$('#login .lmsg');if(box)box.innerHTML=esc(pt);else telaLogin(modo,esc(pt))}
  bt.disabled=false;return false}
 /* Sair vale mesmo sem internet: a biblioteca de login mantém a sessão no navegador quando não alcança o servidor; por isso ela é apagada aqui,
    e a marca "saiu" impede qualquer entrada sozinha até alguém digitar a senha. */
-const CH_SESSAO='fh-consultorio-sessao',CH_SAIU='fh-consultorio-saiu';
-const saiu=()=>{try{return !!localStorage.getItem(CH_SAIU)}catch(e){return false}};
-const marcaSaiu=v=>{try{v?localStorage.setItem(CH_SAIU,String(Date.now())):localStorage.removeItem(CH_SAIU)}catch(e){}};
+/* a sessão é a mesma do portal (nome padrão da biblioteca de login): quem já entrou no portal não digita a senha de novo */
+const CH_SESSAO='sb-rrlaosnhxdptvyysykbi-auth-token',CH_SAIU='fh-consultorio-saiu';
+/* a marca guarda QUAL sessão foi encerrada: uma entrada nova pelo portal vale; a encerrada, não */
+const sidDe=s=>{try{return JSON.parse(atob(String(s.access_token).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).session_id||''}catch(e){return ''}};
+const lerSaiu=()=>{try{return localStorage.getItem(CH_SAIU)||''}catch(e){return ''}};
+const saiu=s=>{const m=lerSaiu();if(!m)return false;const i=s?sidDe(s):'';if(i&&i!==m){marcaSaiu(false);return false}return true};
+const marcaSaiu=v=>{try{v?localStorage.setItem(CH_SAIU,v===true?String(Date.now()):v):localStorage.removeItem(CH_SAIU)}catch(e){}};
+let _aqui=false;/* a senha foi digitada nesta tela? Se a sessão veio do portal, uma falha aqui não encerra o portal */
+async function falhou(){if(_aqui)return deslogar();SESSAO=null;MEMBRO=null}
 const tiraSessao=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith(CH_SESSAO)).forEach(k=>localStorage.removeItem(k))}catch(e){}};
-async function deslogar(){SESSAO=null;MEMBRO=null;marcaSaiu(true);
- try{await Promise.race([SB.auth.signOut(),new Promise(r=>setTimeout(r,5000))])}catch(e){}tiraSessao()}
+async function deslogar(){const id=sidDe(SESSAO);SESSAO=null;MEMBRO=null;_aqui=false;marcaSaiu(id||true);
+ try{await Promise.race([SB.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,5000))])}catch(e){}tiraSessao()}
 function limparTela(){NV.pronto=false;NV.jaSinc=false;NV.erro='';nvAviso();fecharTodos();PRF=null;PACF=null;$('#view').innerHTML=''}
 const livre=async()=>{for(let i=0;i<60&&NV.rodando;i++)await new Promise(r=>setTimeout(r,250))};
 async function sair(mesmoAssim){if(MEMBRO&&!NV.vazia){if(mesmoAssim!==true){toast('Enviando o que falta antes de sair…');await livre();if(!NV.rodando)await Promise.race([nuvemSync().catch(()=>{}),new Promise(r=>setTimeout(r,15000))])}
@@ -3479,9 +3482,9 @@ window.addEventListener('storage',e=>{if(e.key===CH_SAIU&&e.newValue&&MEMBRO)set
 let _entrando=false;
 async function entrarNoSistema(sessao){if(_entrando)return;_entrando=true;NV.pronto=false;SESSAO=sessao;telaLogin('espera');
  try{const email=norm(sessao.user.email||'');
-  const{data,error}=await SB.from('membros').select('email,nome,perfil,ativo,trocar_senha').eq('email',email).maybeSingle();if(error)throw error;
-  if(!data||!data.ativo){await deslogar();_entrando=false;return telaLogin('entrar','O e-mail <b>'+esc(email)+'</b> não está liberado para este sistema. Peça ao Estevão para cadastrá-lo no portal, em Gestão de usuários.')}
-  if(data.trocar_senha){_entrando=false;return telaLogin('nova','Bem-vindo(a), <b>'+esc(data.nome||'')+'</b>! Este é o seu primeiro acesso: crie agora a sua senha pessoal. A senha inicial que você recebeu deixa de valer.')}
+  const{data,error}=await SB.rpc('fh_meu_acesso');if(error)throw error;
+  if(!data||!data.ativo){await falhou();_entrando=false;return telaLogin('entrar','O e-mail <b>'+esc(email)+'</b> não está liberado para este sistema. Peça ao Estevão para cadastrá-lo no portal, em Gestão de usuários.')}
+  if(data.trocar_senha){await falhou();_entrando=false;return telaLogin('entrar','Bem-vindo(a), <b>'+esc(data.nome||'')+'</b>! No primeiro acesso, <a href="https://estevaoaax.github.io/">entre pelo portal</a> e crie a sua senha pessoal.')}
   MEMBRO=data;let info=await idbGet('nuvem');const adm=ehAdm();NV.clin=clinOk();if(!(info&&info.v===2&&info.email===email&&info.clin===NV.clin)||S&&S.semClinico&&NV.clin){await fecharBase(info);info=null}NV.adm=adm;const ep=EPOCA;
   NV.jaSinc=false;if(info&&info.v===2&&info.email===email&&info.clin===NV.clin&&!S.exemplo){NV.email=email;NV.ultUpd=info.ultUpd?new Date(info.ultUpd).toISOString():null;SNAP=new Map(Object.entries(info.snap||{}));BASEJ=new Map(Object.entries(info.base||{}));UPDS=new Map(Object.entries(info.upds||{}));NV.snapOk=true}
   else{NV.email=email;const ok=await nuvemBaixarTudo();NV.vazia=!ok;if(!ok){SNAP=new Map();NV.ultUpd=null}}
@@ -3489,19 +3492,17 @@ async function entrarNoSistema(sessao){if(_entrando)return;_entrando=true;NV.pro
   const[a,b]=faixa(UI.f.periodo);UI.f.de=a;UI.f.ate=b;
   vivo(ep);const rec=NV.vazia?0:await recuperarPendencias();if(rec)toast(rec+' alteração(ões) que não tinham subido foram recuperadas.','ok');
   vivo(ep);NV.pronto=true;if(!NV.vazia)await nuvemSync();vivo(ep);$('#login').style.display='none';render();if(bkpPendente())setTimeout(()=>fazerBackup(false),3000);
- }catch(err){NV.pronto=false;await deslogar();/* entrada que falhou não deixa sessão aberta atrás da tela de login */telaLogin('entrar','Não foi possível abrir a base online: '+esc(err.message||String(err))+'. Verifique a internet e tente de novo.')}
+ }catch(err){NV.pronto=false;await falhou();/* entrada que falhou não deixa sessão aberta atrás da tela de login */telaLogin('entrar','Não foi possível abrir a base online: '+esc(err.message||String(err))+'. Verifique a internet e recarregue a página.')}
  _entrando=false}
 async function iniciarNuvem(){if(/[?&](e|s)=/.test(location.search))history.replaceState(null,"",location.origin+location.pathname+location.hash);telaLogin('espera');
- SB=window.supabase.createClient(NUVEM.url,NUVEM.chave,{auth:{storageKey:CH_SESSAO,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- let recuperando=false;
- if(/access_token=|[?&]code=/.test(location.hash+location.search))marcaSaiu(false);/* veio pelo link do e-mail */
- SB.auth.onAuthStateChange((ev,sessao)=>{if(ev==='PASSWORD_RECOVERY')marcaSaiu(false);else if(saiu()){if(sessao)tiraSessao();return}
+ SB=window.supabase.createClient(NUVEM.url,NUVEM.chave,{auth:{storageKey:CH_SESSAO,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+ SB.auth.onAuthStateChange((ev,sessao)=>{if(ev==='PASSWORD_RECOVERY')return;/* troca de senha é no portal */if(saiu(sessao)){if(sessao)tiraSessao();return}
   if(ev==='SIGNED_OUT'){setTimeout(()=>encerrarTela('O acesso foi encerrado. Entre de novo com a sua senha.'),0);return}
-  if(ev==='PASSWORD_RECOVERY'){recuperando=true;SESSAO=sessao;telaLogin('nova','Crie a nova senha.');return}
-  if(ev==='SIGNED_IN'&&sessao&&!SESSAO&&!recuperando)setTimeout(()=>entrarNoSistema(sessao),0);
+  if(sessao&&MEMBRO&&norm(sessao.user.email||'')!==norm(MEMBRO.email)){setTimeout(async()=>{await encerrarTela('Outra pessoa entrou neste navegador.');entrarNoSistema(sessao)},0);return}
+  if(ev==='SIGNED_IN'&&sessao&&!SESSAO)setTimeout(()=>entrarNoSistema(sessao),0);
   if(ev==='TOKEN_REFRESHED'&&sessao&&MEMBRO)SESSAO=sessao});
  const{data}=await SB.auth.getSession();
- if(data.session&&!saiu()&&!recuperando&&!/type=recovery/.test(location.hash))entrarNoSistema(data.session);else if(!recuperando)telaLogin('entrar');
+ if(data.session&&!saiu(data.session))entrarNoSistema(data.session);else telaLogin('entrar');
  setInterval(()=>{if(SESSAO&&MEMBRO&&!document.hidden)nuvemSync()},10e3);setInterval(conferirVersao,60e3);conferirVersao();
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SESSAO&&MEMBRO)nuvemSync()})}
 carregar().then(()=>{if(ONLINE)return iniciarNuvem();const[a,b]=faixa(UI.f.periodo);UI.f.de=a;UI.f.ate=b;render();if(bkpPendente())setTimeout(()=>fazerBackup(false),3000)});
@@ -3769,6 +3770,7 @@ const TUT_D={
  'feriados':['Feriados','Feriados nacionais e locais que fecham a agenda.','Leis federais e municipais.','Pontos facultativos se fecham pela tela Horários.','',''],
  'ativo':['Ativo','Se o item está em uso.','','Desative em vez de apagar: o histórico depende dele.','',''],
  /* ---------- usuários ---------- */
+ 'sistemas':['Sistemas','Volta ao portal com todos os sistemas liberados para você.','','','Atalho de navegação: não altera nenhum dado.',''],
  'registro e backup':['Registro e backup','Registro de alterações e cópias de segurança.','','','',''],
  'usuarios':['Usuários','Pessoas com acesso ao sistema.','','','',''],
  'novo usuario':['Novo usuário','Cadastra uma pessoa.','','Defina a senha inicial: no primeiro acesso ela será trocada.','',''],
